@@ -5,7 +5,10 @@ import path from "path";
 import { fileURLToPath } from "url";
 import fs from "fs";
 
-// Database
+// Load environment variables at the very top
+dotenv.config();
+
+// Database connection
 import db from "./config/db.js";
 
 // --- ROUTES ---
@@ -23,23 +26,36 @@ import contactSubRoutes from "./routes/admin/contact_submissions.js";
 import publicContactRoutes from "./routes/public/contact.js";          
 
 // App Config
-dotenv.config();
 const app = express();
+
+// Render requires the app to bind to 0.0.0.0 and uses process.env.PORT
 const PORT = process.env.PORT || 5000;
 
-// Directories
+// Directories setup
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const uploadDirs = ["uploads", "uploads/about", "uploads/projects", "uploads/services", "uploads/team", "uploads/testimonials", "uploads/partners"];
+const uploadDirs = [
+  "uploads", 
+  "uploads/about", 
+  "uploads/projects", 
+  "uploads/services", 
+  "uploads/team", 
+  "uploads/testimonials", 
+  "uploads/partners"
+];
+
 uploadDirs.forEach((dir) => {
   const fullPath = path.join(__dirname, dir);
-  if (!fs.existsSync(fullPath)) fs.mkdirSync(fullPath, { recursive: true });
+  if (!fs.existsSync(fullPath)) {
+    fs.mkdirSync(fullPath, { recursive: true });
+  }
 });
 
-// Middleware
+// --- MIDDLEWARE ---
 app.use(cors());
 app.use(express.json());
+// Serve static files from the uploads folder
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 // --- API ROUTES ---
@@ -51,7 +67,7 @@ app.use("/api/services", serviceRoutes);
 app.use("/api/admin/services", serviceRoutes); 
 app.use("/api/about-info", aboutRoutes); 
 app.use("/api/team", teamRoutes);
-app.use("/api/admin/team", teamRoutes);         
+app.use("/api/admin/team", teamRoutes);          
 app.use("/api/testimonials", testimonialRoutes);
 app.use("/api/admin/testimonials", testimonialRoutes); 
 app.use("/api/mission-vision", missionRoutes); 
@@ -60,13 +76,17 @@ app.use("/api/partners", partnerRoutes);
 app.use("/api/admin/partners", partnerRoutes); 
 app.use("/api/contact", publicContactRoutes); 
 
-app.get("/", (req, res) => res.send("API Running"));
+// Root Route
+app.get("/", (req, res) => {
+  res.send("BushTechs API is Running...");
+});
 
-// --- VERCEL & LOCAL DEV CONFIG ---
+// --- SERVER START LOGIC (Crucial for Render) ---
+// This part actually starts the server listening on the port
+app.listen(PORT, "0.0.0.0", () => {
+  console.log(`🚀 Server is live on port ${PORT}`);
+  console.log(`📁 Static files being served from: ${path.join(__dirname, "uploads")}`);
+});
 
-// ... existing code ...
-
-app.get("/", (req, res) => res.send("API Running"));
-
-// Add this at the end
+// Export app for compatibility with Vercel or Testing
 export default app;
